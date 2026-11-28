@@ -26,6 +26,15 @@ Nothing is uploaded anywhere: every conversion runs inside your browser on your 
 
 Try `samples/invoice_edited.pdf`: it looks like a plain invoice for GHS 10,000.00, but the **Inspect** tab shows it was edited after it was created.
 
+## Translate a PDF (Convert mode, "Languages")
+For the downloaded article that turns out to be in another language. The file is **not rebuilt**: it is the same PDF with the text on the affected pages replaced, so what a reference manager (Mendeley, Zotero) reads stays as it was.
+- **Kept:** page count and sizes, document properties (title, authors, subject), bookmarks, links such as the DOI link, the DOI/journal line as real text, and any page with nothing to translate (left byte-for-byte as it was, vector graphics included).
+- **Changed:** on pages with text to translate, the page is redrawn as a picture with the old text erased, and the translation is put back as real, selectable text in the same place (shrunk to fit; one-line titles and captions may use free space to the right). Text that was not translated (numbers, DOIs, English parts) stays visible and gets an invisible text layer.
+- **Old text really removed:** the old page content is deleted from the file, and the tool searches the saved file's text layer for every original passage before it lets you download.
+- **Provenance:** a `QTranslation` property records the language pair, the date and the original's SHA-256, and (optional) a one-line note is printed at the bottom of page 1.
+- **Engine:** the browser's own on-device translator (Chrome 138 or newer, on a computer). The first time you use a language pair Chrome downloads a language pack once (internet needed); after that it runs offline. Nothing is sent to a server by this tool.
+**Honest limits:** it is machine translation; equations, tables and bold/italic are not rebuilt; target languages use Latin letters only (Greek letters and some symbols turn into `?`, and the count is shown); scanned pages are not translated (no OCR); a digital signature on the original does not carry over; Android Chrome may not offer the translator. The layout, properties, bookmarks and link checks are tested with a stand-in translator and poppler/pypdf; the real browser translator was **not** exercised in the automated tests, and Mendeley itself was not run.
+
 ## On a phone or online
 The app is plain static files, so it can be hosted (Vercel or GitHub Pages) and opened from a link in Chrome on Android. It still runs entirely in the browser; the host only serves the files and never sees your documents. Below 700 px wide it switches to a phone layout: one panel at a time with a bottom bar (Document, Pages, Edit, Inspect), a swipeable tool strip, and finger-sized buttons.
 Checked in headless Chrome with a Pixel 7 profile (no sideways scrolling, every screen reachable). **Not yet tested on a physical phone.** On a touch screen, dragging over a page scrolls it, so moving an annotation with a finger works best after choosing a drawing tool; the main use on a phone is reading, inspecting and converting.
@@ -138,6 +147,7 @@ Converter:
 | `converter.js` | Conversion logic with no DOM: zip reader/writer, .docx reader/writer, text and Word layout, PDF text to lines and paragraphs, JPEG metadata parser and lossless stripper, image sniffing, page ranges. |
 | `office.js` | Office inspector with no DOM: reads the zip directory itself (part dates, duplicates, trailing data), relationships, properties, tracked changes, hidden content, leftovers. |
 | `signatures.js` | Signature check with no DOM: reads each `/ByteRange`, a small DER/CMS reader (signer, certificate dates, signed hash), and compares the covered bytes with the signed hash; Web Crypto is passed in. |
+| `translate.js` | Translate-a-PDF logic with no DOM: groups text into blocks, fits the new text into the old space, rewrites only the affected pages in the original file, and prunes the old content. |
 | `report.js` | Case report builder with no DOM: turns the examination data and activity log into one escaped, printable HTML page (PDF or Office file). |
 | `app.js` | Editor interface: viewer, tools, undo, page management, inspector, save flow, Edit/Convert switch. |
 | `convert-ui.js` | Convert interface: the ten conversions, the Office inspector, file handling, progress, results. |
@@ -145,7 +155,7 @@ Converter:
 | `server.py`, `start.bat` | Local launcher. Binds to 127.0.0.1 only. |
 | `lib/` | pdf.js 3.11.174 (rendering and reading) and pdf-lib 1.17.1 (writing). Licences in `licenses/`. |
 | `samples/` | `make_sample.js` hand-builds a two-revision PDF so the forensic features have something real to find. All content is fictional. |
-| `tests/` | `engine.test.js` (48 checks), `converter.test.js` (68 checks), `sheets.test.js` (148 checks), `report.test.js`, `office.test.js` (72 checks), `signatures.test.js` (53 checks, compared with poppler's `pdfsig`) and fixtures: a JPEG with EXIF orientation, GPS and a comment; a plain JPEG; a PNG; a Word file; three workbooks (written by openpyxl, re-calculated by LibreOffice, and a 1904-system one); a two-page table PDF made with reportlab. `make_xlsx_fixtures.py`, `make_table_pdf.py` and `make_office_fixtures.py` rebuild them (the last also writes `office_expected.json`: values read by python-docx and openpyxl, so the inspector is compared with independent readers). |
+| `tests/` | `engine.test.js` (48 checks), `converter.test.js` (68 checks), `sheets.test.js` (148 checks), `report.test.js`, `office.test.js` (72 checks), `signatures.test.js` (53 checks, compared with poppler's `pdfsig`), `translate.test.js` (17 checks) and fixtures: a JPEG with EXIF orientation, GPS and a comment; a plain JPEG; a PNG; a Word file; three workbooks (written by openpyxl, re-calculated by LibreOffice, and a 1904-system one); a two-page table PDF made with reportlab. `make_xlsx_fixtures.py`, `make_table_pdf.py` and `make_office_fixtures.py` rebuild them (the last also writes `office_expected.json`: values read by python-docx and openpyxl, so the inspector is compared with independent readers). |
 
 Design notes worth knowing:
 - Annotations are stored in *view space* (as displayed). The engine converts to PDF space for each of the four rotations, and the tests confirm text lands upright at the right position on 0, 90, 180 and 270 degree pages.
@@ -165,13 +175,14 @@ node tests/sheets.test.js
 node tests/report.test.js
 node tests/office.test.js
 node tests/signatures.test.js
+node tests/translate.test.js
 ```
 
 They cover the revision scanner, date parsing, metadata checks, coordinate round-trips, upright text on all rotations, true redaction (no trace in the output bytes), zip and .docx round trips, JPEG EXIF/GPS detection and lossless stripping (including a control that shows the original photo's camera name does end up in a PDF), page flow and table splitting, page-range parsing, and PDF text reconstruction on a real PDF. The spreadsheet tests read real files produced by other programs (openpyxl, LibreOffice), so the reader is not only tested against its own output.
 
 The whole interface was also driven end to end in headless Chromium: every conversion was run through the UI and its output checked with independent tools (poppler, python-docx, Pillow, openpyxl and LibreOffice).
 
-Those browser tests are in `tests/e2e`. `python tests/e2e/run_all.py` starts the server and runs all six (about 220 checks). They need Python with `playwright`, `openpyxl`, `python-docx`, `Pillow` and `reportlab`, plus poppler and LibreOffice for the comparisons. Set `QPDF_CHROME` to use an installed Chrome instead of Playwright's.
+Those browser tests are in `tests/e2e`. `python tests/e2e/run_all.py` starts the server and runs all eight (about 250 checks). They need Python with `playwright`, `openpyxl`, `python-docx`, `Pillow` and `reportlab`, plus poppler and LibreOffice for the comparisons. Set `QPDF_CHROME` to use an installed Chrome instead of Playwright's.
 
 The Node suites run on every push through GitHub Actions (`.github/workflows/test.yml`). The browser tests are run by hand.
 

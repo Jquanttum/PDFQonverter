@@ -1,6 +1,6 @@
 """Runs every browser test against the local server and prints a one-line summary for each.
 
-    pip install playwright pillow openpyxl python-docx reportlab    (and: playwright install chromium)
+    pip install playwright pillow openpyxl python-docx reportlab pypdf    (and: playwright install chromium)
     python tests/e2e/run_all.py
 
 The server is started for the run if nothing is listening on 127.0.0.1:8765.
@@ -12,7 +12,7 @@ import os, pathlib, socket, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-TESTS = ['editor_e2e.py', 'convert_e2e.py', 'excel_e2e.py', 'report_e2e.py', 'office_e2e.py', 'signature_e2e.py', 'mobile_e2e.py']
+TESTS = ['editor_e2e.py', 'convert_e2e.py', 'excel_e2e.py', 'report_e2e.py', 'office_e2e.py', 'signature_e2e.py', 'mobile_e2e.py', 'translate_e2e.py']
 
 
 def listening():

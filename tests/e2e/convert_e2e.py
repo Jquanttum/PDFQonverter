@@ -46,7 +46,7 @@ with sync_playwright() as p:
     page.click('.seg-btn[data-mode=convert]')
     page.wait_for_selector('#cvNav .cv-item')
     ok(page.locator('#convertView').is_visible(), 'Convert view opens')
-    ok(page.locator('#cvNav .cv-item').count() == 11, 'eleven items listed')
+    ok(page.locator('#cvNav .cv-item').count() == 12, 'twelve items listed')
     page.screenshot(path=SP + 'c0_convert.png')
 
     # ------------------------------------------------ images -> PDF

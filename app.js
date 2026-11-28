@@ -367,7 +367,7 @@
       if (a.scan.trailingBytes > 0 && revs.length) { var off = revs[revs.length - 1].end; trailing = { offset: off, bytes: src.bytes.length - off, hash: await sha256(src.bytes.slice(off)) }; }
       var base = a.name.replace(/\.pdf$/i, '').replace(/[\\\/:*?"<>|]+/g, '_');
       var html = window.QReport.build({
-        tool: { name: 'PDF Qonverter', version: '0.4' }, generated: new Date(), caseRef: S.report.caseRef.trim(), examiner: S.report.examiner.trim(), fmtDate: fmtPdfDate,
+        tool: { name: 'PDF Qonverter', version: '0.5' }, generated: new Date(), caseRef: S.report.caseRef.trim(), examiner: S.report.examiner.trim(), fmtDate: fmtPdfDate,
         evidence: { name: a.name, size: a.size, pages: a.pages, hash: a.hash, version: a.scan.version, linearized: a.scan.linearized, info: a.info, xmp: a.xmp, findings: a.findings, revisions: list, trailing: trailing, signatures: a.sigs && a.sigs.signatures.length ? a.sigs : null },
         log: S.log.slice()
       });

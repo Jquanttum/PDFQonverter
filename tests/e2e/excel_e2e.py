@@ -60,9 +60,9 @@ with sync_playwright() as p:
     def notes():
         return ' || '.join(page.locator('#cvResult .finding').all_inner_texts())
 
-    ok(page.locator('#cvNav .cv-item').count() == 11, 'eleven items in the nav')
+    ok(page.locator('#cvNav .cv-item').count() == 12, 'twelve items in the nav')
     groups = page.locator('#cvNav .cv-group').all_inner_texts()
-    ok(groups == ['Make a PDF', 'Take a PDF apart', 'Spreadsheets', 'Examine a file'], 'nav groups: %s' % groups)
+    ok(groups == ['Make a PDF', 'Take a PDF apart', 'Spreadsheets', 'Languages', 'Examine a file'], 'nav groups: %s' % groups)
 
     # ---------------------------------------------- Excel -> PDF
     task('xls2pdf')

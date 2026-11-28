@@ -178,6 +178,18 @@
       },
       run: runPdf2Doc
     },
+    translate: {
+      title: 'Translate a PDF', sub: 'Keeps the same file, for Mendeley and Zotero', icon: 'lines', kind: 'pdf', accept: 'application/pdf,.pdf', action: 'Translate',
+      blurb: 'Translate the text of a PDF into another language without rebuilding the file. The pages, document properties, bookmarks, links and the DOI line stay as they were, so reference managers still recognise it.',
+      note: 'The translation is done by your browser’s own on-device translator (Chrome 138 or newer on a computer). The first time you use a language pair, Chrome downloads a language pack once; after that it works offline. It is machine translation: check anything important against the original, which is not changed. Only the pages that contain text to translate are redrawn, as a picture with the new text on top; other pages stay exactly as they were. English-style letters only: some symbols (Greek letters, maths) are replaced by a question mark and counted for you. Scanned pages have no text and are not translated (no OCR). Equations and tables are not rebuilt, and the original’s bold and italics are not kept. The translated copy is a new file with a new hash; a digital signature on the original does not carry over.',
+      options: function () {
+        var L = [['auto', 'Detect automatically'], ['zh', 'Chinese (simplified)'], ['zh-Hant', 'Chinese (traditional)'], ['ja', 'Japanese'], ['ko', 'Korean'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['pt', 'Portuguese'], ['it', 'Italian'], ['ru', 'Russian'], ['ar', 'Arabic'], ['tr', 'Turkish'], ['en', 'English']];
+        var G = [['en', 'English'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['pt', 'Portuguese'], ['it', 'Italian'], ['nl', 'Dutch'], ['sv', 'Swedish'], ['tr', 'Turkish'], ['id', 'Indonesian']];
+        return '<div class="cv-grid">' + PAGES_FIELD + fld('Translate from', sel('cvSrcLang', L, 'auto')) + fld('Translate into', sel('cvTgtLang', G, 'en')) + '</div>' +
+          chk('cvTrNote', 'Print a small “machine translation of … original hash …” line at the bottom of page 1', true);
+      },
+      run: runTranslate
+    },
     xls2pdf: {
       title: 'Excel to PDF', sub: '.xlsx, values as shown', icon: 'sheet', kind: 'xlsx', accept: '.xlsx,.xlsm', action: 'Create PDF',
       blurb: 'Print the sheets of an Excel workbook to a PDF, with the numbers and dates formatted the way Excel shows them.',
@@ -400,6 +412,115 @@
     };
   }
 
+  /* ---------- Translate a PDF ---------- */
+  var LANG_NAME = { zh: 'Chinese', 'zh-Hant': 'Chinese (traditional)', ja: 'Japanese', ko: 'Korean', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', it: 'Italian', ru: 'Russian', ar: 'Arabic', tr: 'Turkish', en: 'English', nl: 'Dutch', sv: 'Swedish', id: 'Indonesian' };
+  function guessScript(sample) {
+    if (/[぀-ヿ]/.test(sample)) return 'ja';
+    if (/[가-힯]/.test(sample)) return 'ko';
+    if (/[一-鿿]/.test(sample)) return 'zh';
+    if (/[Ѐ-ӿ]/.test(sample)) return 'ru';
+    if (/[؀-ۿ]/.test(sample)) return 'ar';
+    return '';
+  }
+  async function bgColour(ctx, cw, ch, x, y, w, h) {
+    var counts = {}, best = '#ffffff', bn = 0;
+    function take(sx, sy, sw, sh) {
+      sx = Math.max(0, Math.min(cw - 1, Math.floor(sx))); sy = Math.max(0, Math.min(ch - 1, Math.floor(sy))); sw = Math.max(1, Math.min(cw - sx, Math.ceil(sw))); sh = Math.max(1, Math.min(ch - sy, Math.ceil(sh)));
+      var d = ctx.getImageData(sx, sy, sw, sh).data;
+      for (var i = 0; i < d.length; i += 4) { var k = (d[i] >> 3) + ',' + (d[i + 1] >> 3) + ',' + (d[i + 2] >> 3); var c = counts[k] = (counts[k] || 0) + 1; if (c > bn) { bn = c; best = 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')'; } }
+    }
+    take(x, y - 3, w, 2); take(x, y + h + 1, w, 2); take(x - 3, y, 2, h); take(x + w + 1, y, 2, h);
+    return best;
+  }
+  async function runTranslate() {
+    var TRN = window.QTranslate, Tn = window.Translator;
+    if (!Tn) throw new Error('This browser has no built-in translator. Use Chrome (version 138 or newer) on a computer.');
+    var bytes = st.src.bytes, bad = checkPdf(bytes); if (bad) throw new Error(bad);
+    var pdf = await loadPdf(bytes), total = pdf.numPages, rg = C.parseRanges(val('cvPages'), total);
+    if (rg.error) { pdf.destroy(); throw new Error(rg.error); }
+    var wanted = rg.pages;
+    var tgt = val('cvTgtLang'), srcSel = val('cvSrcLang'), pages = [], samples = '', k;
+    progress(0.02, 'Reading the text…');
+    for (k = 0; k < wanted.length; k++) {
+      var pg = await pdf.getPage(wanted[k] + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }), tc = await pg.getTextContent();
+      var items = tc.items.map(function (it) { var m = pdfjsLib.Util.transform(vp.transform, it.transform); return { str: it.str, x: m[4], y: m[5], w: it.width, h: Math.hypot(m[2], m[3]) }; });
+      var blocks = TRN.buildBlocks(items, { w: vp.width, h: vp.height });
+      pages.push({ index: wanted[k], page: pg, vp: vp, blocks: blocks, items: items });
+      if (samples.length < 4000) samples += blocks.map(function (b) { return b.text; }).join(' ').slice(0, 800) + ' ';
+    }
+    if (!samples.trim()) throw new Error('These pages have no selectable text, so there is nothing to translate. Scanned pages are pictures and need OCR, which is not included.');
+    var src = srcSel;
+    if (src === 'auto') {
+      src = guessScript(samples);
+      if (!src && window.LanguageDetector) { try { var det = await (await window.LanguageDetector.create()).detect(samples.slice(0, 1500)); if (det && det[0] && det[0].detectedLanguage && det[0].detectedLanguage !== 'und') src = det[0].detectedLanguage; } catch (e) { /* fall through */ } }
+      if (!src) throw new Error('The language of this PDF could not be detected. Pick it in “Translate from”.');
+    }
+    if (src === tgt || src.split('-')[0] === tgt) throw new Error('The PDF already seems to be in ' + (LANG_NAME[tgt] || tgt) + '. Pick a different language in “Translate from” if that is wrong.');
+    var av = 'unavailable';
+    try { av = await Tn.availability({ sourceLanguage: src, targetLanguage: tgt }); } catch (e) { /* stays unavailable */ }
+    if (av === 'unavailable') throw new Error('This browser cannot translate ' + (LANG_NAME[src] || src) + ' into ' + (LANG_NAME[tgt] || tgt) + '.');
+    progress(0.04, av === 'available' ? 'Starting the translator…' : 'Downloading the language pack (one time, needs internet)…');
+    var translator = await Tn.create({ sourceLanguage: src, targetLanguage: tgt, monitor: function (m) { m.addEventListener('downloadprogress', function (e) { progress(0.04 + 0.1 * (e.loaded || 0), 'Downloading the language pack… ' + Math.round((e.loaded || 0) * 100) + '%'); }); } });
+    var cache = {}, nBlocks = 0, nPages = 0, plan = [], medianH = 0, hs = [];
+    pages.forEach(function (p) { p.blocks.forEach(function (b) { hs.push(b.fontSize); }); });
+    hs.sort(function (a, b) { return a - b; }); medianH = hs.length ? hs[Math.floor(hs.length / 2)] : 10;
+    for (k = 0; k < pages.length; k++) {
+      var P = pages[k], todo = P.blocks.filter(function (b) { return TRN.needsTranslation(b.text, src); });
+      progress(0.15 + 0.6 * (k / pages.length), 'Translating page ' + (P.index + 1) + ' of ' + total + '…');
+      if (!todo.length) continue;
+      for (var q = 0; q < todo.length; q++) {
+        var b = todo[q];
+        if (cache[b.text] == null) cache[b.text] = String(await translator.translate(b.text)).replace(/\s+/g, ' ').trim();
+        b.out = cache[b.text]; b.bold = b.fontSize >= 1.2 * medianH;
+      }
+      todo = todo.filter(function (b) { return b.out; }); if (!todo.length) continue;
+      nBlocks += todo.length; nPages++; await tick();
+      var scale = 2, cv = document.createElement('canvas'); cv.width = Math.ceil(P.vp.width * scale); cv.height = Math.ceil(P.vp.height * scale);
+      var ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await P.page.render({ canvasContext: ctx, viewport: P.page.getViewport({ scale: scale, rotation: 0 }) }).promise;
+      for (var z = 0; z < todo.length; z++) {
+        var bb = todo[z], ex = 1.5 * scale, rx = bb.x * scale - ex, ry = bb.y * scale - ex, rw = bb.w * scale + 2 * ex, rh = bb.h * scale + 2 * ex;
+        ctx.fillStyle = await bgColour(ctx, cv.width, cv.height, rx, ry, rw, rh); ctx.fillRect(Math.floor(rx), Math.floor(ry), Math.ceil(rw), Math.ceil(rh));
+      }
+      var blob = await new Promise(function (r) { cv.toBlob(r, 'image/jpeg', 0.9); });
+      var img = new Uint8Array(await blob.arrayBuffer()); cv.width = cv.height = 0;
+      var done = new Set(todo), view = P.page.view;
+      plan.push({ index: P.index, image: { bytes: img, mime: 'image/jpeg' }, crop: { x: view[0], y: view[1], w: view[2] - view[0], h: view[3] - view[1] },
+        translated: todo.map(function (b2) { return { x: b2.x, y: b2.y, w: b2.w, h: b2.h, room: b2.room, roomW: b2.roomW, text: b2.out, fontSize: b2.fontSize, bold: b2.bold, source: b2.text }; }),
+        keep: P.blocks.filter(function (b2) { return !done.has(b2); }).reduce(function (a, b2) { return a.concat(b2.items); }, []) });
+      P.page.cleanup();
+    }
+    if (translator.destroy) translator.destroy();
+    if (!plan.length) throw new Error('Nothing on these pages needed translating into ' + (LANG_NAME[tgt] || tgt) + '.');
+    progress(0.8, 'Putting the translation into the file…');
+    var srcHash = await U.sha256(bytes), stamp = new Date().toISOString().slice(0, 10);
+    var prov = 'Machine translation (' + src + ' to ' + tgt + ') made with PDF Qonverter on ' + stamp + '. Original SHA-256 ' + srcHash;
+    var res = await TRN.rewritePages({ PDFLib: PDFLib, bytes: bytes, pages: plan, provenance: prov,
+      note: chkd('cvTrNote') ? 'Machine translation (' + (LANG_NAME[src] || src) + ' to ' + (LANG_NAME[tgt] || tgt) + ') of ' + st.src.name.slice(0, 60) + '. Original SHA-256 ' + srcHash.slice(0, 16) + '... Check against the original.' : null });
+    // check: nothing of the old text may remain in the saved file's text layer
+    progress(0.92, 'Checking the saved file…');
+    var outPdf = await loadPdf(res.bytes), leaks = 0, checked = 0;
+    for (k = 0; k < plan.length; k++) {
+      var op = await outPdf.getPage(plan[k].index + 1), otc = await op.getTextContent(), flat = otc.items.map(function (i) { return i.str; }).join('').replace(/\s+/g, '');
+      plan[k].translated.forEach(function (b3) {
+        var chunk = b3.source.replace(/\s+/g, '').slice(0, TRN.isCjk(b3.source) ? 5 : 14); if (chunk.length < 4 && !TRN.isCjk(chunk)) return;
+        checked++; if (flat.indexOf(chunk) >= 0) leaks++;
+      });
+      op.cleanup();
+    }
+    outPdf.destroy();
+    if (leaks) throw new Error('Not saved: ' + plural(leaks, 'passage of the original text was', 'passages of the original text were') + ' still found in the translated file. Nothing was produced.');
+    var notes = [{ level: 'info', text: 'Machine translation from ' + (LANG_NAME[src] || src) + ' to ' + (LANG_NAME[tgt] || tgt) + ' by the browser’s on-device translator. Checking it against the original is up to you.' },
+      { level: 'info', text: 'Kept from the original: page count, document properties (title, authors, DOI fields), bookmarks, links and other pages. Added: a “QTranslation” property in the document properties with the original’s SHA-256' + (chkd('cvTrNote') ? ' and a one-line note at the bottom of page 1' : '') + '.' },
+      { level: 'info', text: 'Check done: ' + plural(checked, 'translated passage', 'translated passages') + ' searched for in the saved file’s text layer, none of the original text found.' }];
+    if (res.tight) notes.push({ level: 'warn', text: plural(res.tight, 'passage', 'passages') + ' needed a very small font to fit the space, so they may look cramped.' });
+    if (res.lost) notes.push({ level: 'warn', text: plural(res.lost, 'character', 'characters') + ' (such as Greek letters or maths symbols) could not be drawn and show as ?.' });
+    if (/\/ByteRange\s*\[/.test(new TextDecoder('latin1').decode(bytes))) notes.push({ level: 'warn', text: 'The original is digitally signed. The signature does not apply to this translated copy.' });
+    if (wanted.length < total) notes.push({ level: 'info', text: 'Only the pages you chose (' + plural(wanted.length, 'page', 'pages') + ') were considered.' });
+    return { name: C.safeBase(st.src.name) + ' (' + tgt + ').pdf', bytes: res.bytes, mime: 'application/pdf', keepsMetadata: true,
+      summary: plural(nBlocks, 'passage', 'passages') + ' translated on ' + plural(nPages, 'page', 'pages') + ' (' + (LANG_NAME[src] || src) + ' to ' + (LANG_NAME[tgt] || tgt) + ').', notes: notes };
+  }
+
   /* ---------- Spreadsheet conversions ---------- */
   function selectedSheets() { return $$('.cv-sheet').filter(function (b) { return b.checked; }).map(function (b) { return +b.dataset.i; }); }
   function fileNameSafe(s) { return String(s).replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/^\.+/, '').trim().slice(0, 80) || 'sheet'; }
@@ -589,7 +710,7 @@
   /* Rendering the view                                                  */
   /* ================================================================== */
   function renderNav() {
-    var groups = [['Make a PDF', ['img2pdf', 'txt2pdf', 'doc2pdf', 'xls2pdf']], ['Take a PDF apart', ['pdf2img', 'pdf2txt', 'pdf2doc', 'pdf2xls']], ['Spreadsheets', ['xls2csv', 'csv2xls']], ['Examine a file', ['inspect']]];
+    var groups = [['Make a PDF', ['img2pdf', 'txt2pdf', 'doc2pdf', 'xls2pdf']], ['Take a PDF apart', ['pdf2img', 'pdf2txt', 'pdf2doc', 'pdf2xls']], ['Spreadsheets', ['xls2csv', 'csv2xls']], ['Languages', ['translate']], ['Examine a file', ['inspect']]];
     $('#cvNav').innerHTML = groups.map(function (g) {
       return '<div class="cv-group">' + g[0] + '</div>' + g[1].map(function (id) {
         var t = T[id];
@@ -778,7 +899,7 @@
     if (out.preview) h += '<pre class="cv-preview">' + esc(out.preview) + '</pre>';
     h += '<div class="row cv-actions"><a class="btn accent" id="cvDl" href="' + st.lastUrl + '" download="' + esc(out.name) + '">' + ic('download') + 'Download</a>' +
       (isPdf ? '<button class="btn" id="cvOpenEd">' + ic('open') + 'Open in the editor</button>' : '') + '</div>' +
-      '<p class="muted small">The converted file is a new file. It does not carry over the source\u2019s metadata, so its hash differs from the source.</p></div>';
+      '<p class="muted small">' + (out.keepsMetadata ? 'The translated file is a new file, so its hash differs from the original, which was not changed.' : 'The converted file is a new file. It does not carry over the source\u2019s metadata, so its hash differs from the source.') + '</p></div>';
     $('#cvResult').innerHTML = h;
     var oe = $('#cvOpenEd'); if (oe) oe.onclick = function () { U.openInEditor(out.bytes.slice(), out.name); };
     $('#cvResult').scrollIntoView({ behavior: 'smooth', block: 'start' });

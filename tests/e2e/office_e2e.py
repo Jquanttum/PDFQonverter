@@ -40,7 +40,7 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8765/index.html')
     page.click('.seg-btn[data-mode=convert]')
     page.wait_for_selector('#cvNav .cv-item')
-    ok(page.locator('#cvNav .cv-item').count() == 11, 'eleven items in the nav')
+    ok(page.locator('#cvNav .cv-item').count() == 12, 'twelve items in the nav')
     page.click('.cv-item[data-task=inspect]'); page.wait_for_selector('#cvGo')
     ok(page.locator('.cv-opts').count() == 0, 'no empty Options card for the inspector')
     ok(page.locator('#cvGo').is_disabled(), 'Inspect disabled before a file is chosen')

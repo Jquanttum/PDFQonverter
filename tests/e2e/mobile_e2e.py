@@ -45,7 +45,7 @@ with sync_playwright() as p:
     page.click('.seg-btn[data-mode=convert]'); page.wait_for_selector('#cvNav .cv-item', timeout=5000)
     ok(overflow(page) <= 0 and page.locator('#cvMain').is_visible(), 'Convert mode fits, conversions listed as a swipeable strip')
     page.screenshot(path=SP + 'm-convert.png')
-    page.click('#cvNav .cv-item >> nth=9'); page.wait_for_timeout(400)
+    page.click('#cvNav .cv-item[data-task=inspect]'); page.wait_for_timeout(400)
     ok(overflow(page) <= 0, 'Office inspector screen fits')
     ok(not errors, 'no page errors ' + str(errors[:2]))
     b.close()

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 - 2026-11-28
+- Translate a PDF: translates the text in place using the browser's on-device translator while keeping the file's pages, properties, bookmarks and links; records the original's hash; checks that the old text is gone.
+
 ## 0.4.1 - 2026-11-27
 - Phone layout (under 700 px): bottom navigation, swipeable tool and conversion strips, touch scrolling over pages, finger-sized targets. Fixes tool icons disappearing on screens narrower than 980 px. Adds `vercel.json` for hosting.
 
