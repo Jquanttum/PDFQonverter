@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 - 2026-12-04
+- Installable app: web manifest, icons and a service worker, so it can be installed on a PC or Android phone and works with no internet after the first visit. README now lists three ways to run it and how to host it on GitHub Pages or Vercel.
+
 ## 0.5.0 - 2026-11-28
 - Translate a PDF: translates the text in place using the browser's on-device translator while keeping the file's pages, properties, bookmarks and links; records the original's hash; checks that the old text is gone.
 

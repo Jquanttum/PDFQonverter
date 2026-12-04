@@ -367,7 +367,7 @@
       if (a.scan.trailingBytes > 0 && revs.length) { var off = revs[revs.length - 1].end; trailing = { offset: off, bytes: src.bytes.length - off, hash: await sha256(src.bytes.slice(off)) }; }
       var base = a.name.replace(/\.pdf$/i, '').replace(/[\\\/:*?"<>|]+/g, '_');
       var html = window.QReport.build({
-        tool: { name: 'PDF Qonverter', version: '0.5' }, generated: new Date(), caseRef: S.report.caseRef.trim(), examiner: S.report.examiner.trim(), fmtDate: fmtPdfDate,
+        tool: { name: 'PDF Qonverter', version: '0.6' }, generated: new Date(), caseRef: S.report.caseRef.trim(), examiner: S.report.examiner.trim(), fmtDate: fmtPdfDate,
         evidence: { name: a.name, size: a.size, pages: a.pages, hash: a.hash, version: a.scan.version, linearized: a.scan.linearized, info: a.info, xmp: a.xmp, findings: a.findings, revisions: list, trailing: trailing, signatures: a.sigs && a.sigs.signatures.length ? a.sigs : null },
         log: S.log.slice()
       });
@@ -1280,4 +1280,14 @@
     };
   }
   init();
+})();
+
+/* ---------- installable app: save the app's files on the device so it opens and works with no connection ---------- */
+(function () {
+  if (location.protocol === 'file:') return;
+  var deferred = null, btn = document.getElementById('btnInstall');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+  window.addEventListener('appinstalled', function () { if (btn) btn.hidden = true; deferred = null; });
+  if (btn) btn.onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function () { deferred = null; btn.hidden = true; }); };
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* the app still works online */ }); });
 })();

@@ -35,9 +35,23 @@ For the downloaded article that turns out to be in another language. The file is
 - **Engine:** the browser's own on-device translator (Chrome 138 or newer, on a computer). The first time you use a language pair Chrome downloads a language pack once (internet needed); after that it runs offline. Nothing is sent to a server by this tool.
 **Honest limits:** it is machine translation; equations, tables and bold/italic are not rebuilt; target languages use Latin letters only (Greek letters and some symbols turn into `?`, and the count is shown); scanned pages are not translated (no OCR); a digital signature on the original does not carry over; Android Chrome may not offer the translator. The layout, properties, bookmarks and link checks are tested with a stand-in translator and poppler/pypdf; the real browser translator was **not** exercised in the automated tests, and Mendeley itself was not run.
 
-## On a phone or online
-The app is plain static files, so it can be hosted (Vercel or GitHub Pages) and opened from a link in Chrome on Android. It still runs entirely in the browser; the host only serves the files and never sees your documents. Below 700 px wide it switches to a phone layout: one panel at a time with a bottom bar (Document, Pages, Edit, Inspect), a swipeable tool strip, and finger-sized buttons.
-Checked in headless Chrome with a Pixel 7 profile (no sideways scrolling, every screen reachable). **Not yet tested on a physical phone.** On a touch screen, dragging over a page scrolls it, so moving an annotation with a finger works best after choosing a drawing tool; the main use on a phone is reading, inspecting and converting.
+## Ways to run it
+| How | Steps | Good for |
+|---|---|---|
+| **Open the link** | Open the hosted address (Vercel or GitHub Pages) in Chrome or Edge. Nothing to install. | Trying it, phones, a quick look |
+| **Install it as an app** | Open the link, then use the **Install app** button at the bottom of the window (or the install icon in Chrome/Edge's address bar; on Android: menu, "Install app"; on iPhone, Safari: Share, "Add to Home Screen"). It gets its own icon and window, and **works with no internet** after the first visit. | Daily use on a PC or an Android phone |
+| **Run it from the folder** | Install Python, extract the project, double-click `start.bat` (Windows) or run `python server.py`. Opens at 127.0.0.1:8765. | Locked-down lab computers, no internet at all |
+
+The app is plain static files, so any static host works (it is served from Vercel and GitHub Pages with no build step). It runs entirely in the browser; the host only serves the files and never sees your documents. The installed copy saves only the app's own files on the device (a service worker, `sw.js`); documents you open are never stored or sent anywhere. A new release is picked up the next time you open the app with a connection.
+
+### On a phone
+Below 700 px wide it switches to a phone layout: one panel at a time with a bottom bar (Document, Pages, Edit, Inspect), a swipeable tool strip, and finger-sized buttons.
+Checked in headless Chrome with a Pixel 7 profile (no sideways scrolling, every screen reachable), and the offline install behaviour checked with the network switched off. **Not yet tested on a physical phone**, and the iPhone "Add to Home Screen" route is untested. On a touch screen, dragging over a page scrolls it, so moving an annotation with a finger works best after choosing a drawing tool; the main use on a phone is reading, inspecting and converting. The translator needs Chrome 138+ on a computer.
+
+### Hosting it yourself
+- **GitHub Pages:** repository Settings, Pages, "Deploy from a branch", branch `main`, folder `/ (root)`, Save. The address is `https://<you>.github.io/<repo>/`.
+- **Vercel:** Add New, Project, pick the repository, Framework "Other", no build command, Deploy.
+- **A real Android app file (.apk):** the project already meets what PWABuilder needs (HTTPS, manifest, service worker, icons), so pasting your hosted link into pwabuilder.com can package it for Android. That packaging step is not part of this repository and has not been tried.
 
 ## Edit mode
 
@@ -155,7 +169,7 @@ Converter:
 | `server.py`, `start.bat` | Local launcher. Binds to 127.0.0.1 only. |
 | `lib/` | pdf.js 3.11.174 (rendering and reading) and pdf-lib 1.17.1 (writing). Licences in `licenses/`. |
 | `samples/` | `make_sample.js` hand-builds a two-revision PDF so the forensic features have something real to find. All content is fictional. |
-| `tests/` | `engine.test.js` (48 checks), `converter.test.js` (68 checks), `sheets.test.js` (148 checks), `report.test.js`, `office.test.js` (72 checks), `signatures.test.js` (53 checks, compared with poppler's `pdfsig`), `translate.test.js` (17 checks) and fixtures: a JPEG with EXIF orientation, GPS and a comment; a plain JPEG; a PNG; a Word file; three workbooks (written by openpyxl, re-calculated by LibreOffice, and a 1904-system one); a two-page table PDF made with reportlab. `make_xlsx_fixtures.py`, `make_table_pdf.py` and `make_office_fixtures.py` rebuild them (the last also writes `office_expected.json`: values read by python-docx and openpyxl, so the inspector is compared with independent readers). |
+| `tests/` | `engine.test.js` (48 checks), `converter.test.js` (68 checks), `sheets.test.js` (148 checks), `report.test.js`, `office.test.js` (72 checks), `signatures.test.js` (53 checks, compared with poppler's `pdfsig`), `translate.test.js` (17 checks), `pwa.test.js` (8 checks) and fixtures: a JPEG with EXIF orientation, GPS and a comment; a plain JPEG; a PNG; a Word file; three workbooks (written by openpyxl, re-calculated by LibreOffice, and a 1904-system one); a two-page table PDF made with reportlab. `make_xlsx_fixtures.py`, `make_table_pdf.py` and `make_office_fixtures.py` rebuild them (the last also writes `office_expected.json`: values read by python-docx and openpyxl, so the inspector is compared with independent readers). |
 
 Design notes worth knowing:
 - Annotations are stored in *view space* (as displayed). The engine converts to PDF space for each of the four rotations, and the tests confirm text lands upright at the right position on 0, 90, 180 and 270 degree pages.
@@ -176,13 +190,14 @@ node tests/report.test.js
 node tests/office.test.js
 node tests/signatures.test.js
 node tests/translate.test.js
+node tests/pwa.test.js
 ```
 
 They cover the revision scanner, date parsing, metadata checks, coordinate round-trips, upright text on all rotations, true redaction (no trace in the output bytes), zip and .docx round trips, JPEG EXIF/GPS detection and lossless stripping (including a control that shows the original photo's camera name does end up in a PDF), page flow and table splitting, page-range parsing, and PDF text reconstruction on a real PDF. The spreadsheet tests read real files produced by other programs (openpyxl, LibreOffice), so the reader is not only tested against its own output.
 
 The whole interface was also driven end to end in headless Chromium: every conversion was run through the UI and its output checked with independent tools (poppler, python-docx, Pillow, openpyxl and LibreOffice).
 
-Those browser tests are in `tests/e2e`. `python tests/e2e/run_all.py` starts the server and runs all eight (about 250 checks). They need Python with `playwright`, `openpyxl`, `python-docx`, `Pillow` and `reportlab`, plus poppler and LibreOffice for the comparisons. Set `QPDF_CHROME` to use an installed Chrome instead of Playwright's.
+Those browser tests are in `tests/e2e`. `python tests/e2e/run_all.py` starts the server and runs all nine (about 270 checks). They need Python with `playwright`, `openpyxl`, `python-docx`, `Pillow` and `reportlab`, plus poppler and LibreOffice for the comparisons. Set `QPDF_CHROME` to use an installed Chrome instead of Playwright's.
 
 The Node suites run on every push through GitHub Actions (`.github/workflows/test.yml`). The browser tests are run by hand.
 

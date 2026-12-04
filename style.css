@@ -388,3 +388,7 @@ a.btn.accent { color: #fff; }
 @media (pointer: coarse) {
   body[data-tool="select"] .page svg.overlay { touch-action: pan-y pinch-zoom; }
 }
+
+.link-btn { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 8px; min-height: 32px; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn[hidden] { display: none; }
