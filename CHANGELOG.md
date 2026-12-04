@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 - 2026-12-04
+- Project documentation: rewritten README, user guide, reading-the-results notes, limitations, privacy, architecture, testing and deployment guides, roadmap.
+- Project files: contributing guide, code of conduct, security policy, support, issue and pull request templates, citation file, third-party notices, editor and line-ending settings, social preview image.
+- In the app: an About window (version, licence, status, links); one place for the version number (`version.js`), also used in case reports (the Office report had still said 0.3).
+- New screenshots: signature check, translation before and after, phone layout. A test now checks that version numbers agree and every Markdown link works.
+
 ## 0.6.0 - 2026-12-04
 - Installable app: web manifest, icons and a service worker, so it can be installed on a PC or Android phone and works with no internet after the first visit. README now lists three ways to run it and how to host it on GitHub Pages or Vercel.
 

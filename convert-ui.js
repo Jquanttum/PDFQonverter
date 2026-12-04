@@ -693,7 +693,7 @@
     btn.disabled = true;
     try {
       var html = window.QReport.buildOffice({
-        tool: { name: 'PDF Qonverter', version: '0.3' }, generated: new Date(), caseRef: rep.caseRef.trim(), examiner: rep.examiner.trim(),
+        tool: { name: 'PDF Qonverter', version: window.QVERSION }, generated: new Date(), caseRef: rep.caseRef.trim(), examiner: rep.examiner.trim(),
         file: { name: s.name, size: s.size, hash: s.hash, kindName: s.res.kindName, trailing: s.trailing }, findings: s.res.findings, sections: s.res.sections, log: U.getLog()
       });
       var base = s.name.replace(/\.[^.]+$/, '').replace(/[\\\/:*?"<>|]+/g, '_'), fname = base + ' - case report.html';

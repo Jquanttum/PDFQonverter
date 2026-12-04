@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something the tool should show or do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to find out or do?
+      description: Describe the situation, not only the feature. A small detail that other tools skip is the kind of thing this project likes.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: What would it NOT prove?
+      description: Every check here states its limits. What would be easy to over-read?
+  - type: textarea
+    id: ref
+    attributes:
+      label: How could it be checked against another program?
+      description: For example poppler, LibreOffice, exiftool, a published specification.

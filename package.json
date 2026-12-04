@@ -1,13 +1,36 @@
 {
   "name": "pdf-qonverter",
-  "version": "0.6.0",
-  "description": "Offline PDF editor, converter and file examiner. Vanilla JS, no build step.",
-  "private": true,
+  "version": "0.6.1",
+  "description": "Offline PDF editor, converter and file examiner. Vanilla JS, no build step, nothing uploaded.",
+  "author": "Quanttum",
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "homepage": "https://pdfqonverter.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jquanttum/PDFQonverter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jquanttum/PDFQonverter/issues"
+  },
+  "keywords": [
+    "pdf",
+    "forensics",
+    "digital-forensics",
+    "redaction",
+    "offline-first",
+    "pdf-lib",
+    "pdfjs",
+    "metadata",
+    "privacy",
+    "pwa"
+  ],
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "python server.py",
-    "test": "node tests/engine.test.js && node tests/converter.test.js && node tests/sheets.test.js && node tests/report.test.js && node tests/office.test.js && node tests/signatures.test.js && node tests/translate.test.js && node tests/pwa.test.js"
+    "test": "node tests/engine.test.js && node tests/converter.test.js && node tests/sheets.test.js && node tests/report.test.js && node tests/office.test.js && node tests/signatures.test.js && node tests/translate.test.js && node tests/pwa.test.js && node tests/docs.test.js"
   },
   "devDependencies": {
     "pdf-lib": "1.17.1",

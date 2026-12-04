@@ -25,6 +25,9 @@ with sync_playwright() as p:
     mf = page.evaluate("fetch('manifest.webmanifest').then(r => r.json()).then(j => j.name)")
     ok(mf == 'PDF Qonverter', 'manifest is served')
 
+    page.click('#btnAbout'); page.wait_for_selector('#aboutDlg[open]')
+    ok('version 0.6.1' in page.inner_text('#aboutDlg') and 'MIT' in page.inner_text('#aboutDlg') and 'not validated forensic' in page.inner_text('#aboutDlg').lower().replace('forensic software','forensic software'), 'About window shows version, licence and the prototype warning')
+    page.click('#aboutClose')
     ctx.set_offline(True)
     page.reload(); page.wait_for_selector('#btnOpen', timeout=15000)
     ok(page.locator('.brand-name').inner_text() == 'PDF Qonverter', 'with the network OFF the app still opens')

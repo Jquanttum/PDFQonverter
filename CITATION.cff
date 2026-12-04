@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "PDF Qonverter"
+type: software
+version: 0.6.1
+date-released: 2026-12-04
+license: MIT
+url: "https://pdfqonverter.vercel.app"
+repository-code: "https://github.com/Jquanttum/PDFQonverter"
+abstract: "An offline PDF editor, converter and file examiner. It shows what is still inside a file after it was changed: hidden revisions, signature coverage, Office tracked changes and hidden content. Working prototype, not validated forensic software."
+keywords:
+  - digital forensics
+  - PDF
+  - redaction
+  - document examination
+  - offline
+authors:
+  - name: "Quanttum"

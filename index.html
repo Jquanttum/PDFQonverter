@@ -85,6 +85,7 @@
     <span id="statHint" class="hint"></span>
     <span class="offline"><i data-icon="shield"></i>Works offline. Files never leave this device.</span>
     <button class="link-btn" id="btnInstall" hidden>Install app</button>
+    <button class="link-btn" id="btnAbout">About</button>
   </footer>
 </div>
 
@@ -101,6 +102,22 @@
       <button class="btn" id="saveAgain" type="button" hidden>Download again</button>
       <button class="btn accent" id="saveGo" type="button">Save</button>
     </menu>
+  </div>
+</dialog>
+
+<!-- About dialog -->
+<dialog id="aboutDlg">
+  <div class="dlg wide">
+    <h2>PDF Qonverter <span class="muted small" id="aboutVer"></span></h2>
+    <p>An offline PDF editor, converter and file examiner. It shows what is still inside a file after it was changed. <b>Your files never leave this device.</b></p>
+    <dl class="kv">
+      <dt>Status</dt><dd>Working prototype. Not validated forensic software; findings are prompts for a closer look, not proof.</dd>
+      <dt>Licence</dt><dd>MIT. Copyright (c) 2026 Quanttum.</dd>
+      <dt>Built with</dt><dd>pdf.js 3.11.174 (Apache-2.0) and pdf-lib 1.17.1 (MIT), included unchanged.</dd>
+      <dt>Source</dt><dd><a href="https://github.com/Jquanttum/PDFQonverter" target="_blank" rel="noopener noreferrer">github.com/Jquanttum/PDFQonverter</a></dd>
+      <dt>Help</dt><dd><a href="https://github.com/Jquanttum/PDFQonverter/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">User guide</a> &middot; <a href="https://github.com/Jquanttum/PDFQonverter/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener noreferrer">Limitations</a> &middot; <a href="https://github.com/Jquanttum/PDFQonverter/issues" target="_blank" rel="noopener noreferrer">Report a problem</a></dd>
+    </dl>
+    <menu><button class="btn accent" id="aboutClose" type="button">Close</button></menu>
   </div>
 </dialog>
 
@@ -139,6 +156,7 @@
 <input type="file" id="cvFile" hidden>
 <div id="toasts" aria-live="polite"></div>
 
+<script src="version.js"></script>
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
 <script src="engine.js"></script>

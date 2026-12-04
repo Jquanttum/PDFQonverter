@@ -2,7 +2,7 @@
  * Saves every file of the app on the device the first time it is opened online, so it then starts and works with no
  * connection (this is what makes "Install app" work on Android and on a PC). It only stores the app's own files:
  * documents you open are never sent or stored anywhere. Change VERSION whenever any file below changes. */
-var VERSION = 'qonverter-0.6.0';
+var VERSION = 'qonverter-0.6.1';
 var FILES = [
   './',
   'app.js',
@@ -21,6 +21,7 @@ var FILES = [
   'signatures.js',
   'style.css',
   'translate.js',
+  'version.js',
   'lib/cmaps/78-EUC-H.bcmap',
   'lib/cmaps/78-EUC-V.bcmap',
   'lib/cmaps/78-H.bcmap',
