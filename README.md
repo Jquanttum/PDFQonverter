@@ -3,6 +3,8 @@
 An offline PDF **editor, converter and file examiner** with a clean, Windows-11-style interface, built around three things most PDF tools get wrong:
 **redaction that really removes the data**, **showing you what is hidden inside a PDF**, and **conversions that do not leak photo metadata into the PDF**.
 
+**Try it online: [pdfqonverter.vercel.app](https://pdfqonverter.vercel.app)** (runs in your browser; your files never leave your device). Use the **Install app** button to keep it on your PC or Android phone and use it offline.
+
 Status: **working prototype**. The features below are implemented and tested. The limitations section lists what is not.
 
 ![A PDF that looks like a plain invoice, with the Inspect tab showing it was saved twice](docs/screenshots/1-hidden-revisions.png)
@@ -38,7 +40,7 @@ For the downloaded article that turns out to be in another language. The file is
 ## Ways to run it
 | How | Steps | Good for |
 |---|---|---|
-| **Open the link** | Open the hosted address (Vercel or GitHub Pages) in Chrome or Edge. Nothing to install. | Trying it, phones, a quick look |
+| **Open the link** | Open [pdfqonverter.vercel.app](https://pdfqonverter.vercel.app) in Chrome or Edge. Nothing to install. | Trying it, phones, a quick look |
 | **Install it as an app** | Open the link, then use the **Install app** button at the bottom of the window (or the install icon in Chrome/Edge's address bar; on Android: menu, "Install app"; on iPhone, Safari: Share, "Add to Home Screen"). It gets its own icon and window, and **works with no internet** after the first visit. | Daily use on a PC or an Android phone |
 | **Run it from the folder** | Install Python, extract the project, double-click `start.bat` (Windows) or run `python server.py`. Opens at 127.0.0.1:8765. | Locked-down lab computers, no internet at all |
 
